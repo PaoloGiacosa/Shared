@@ -1,0 +1,177 @@
+==========================================
+ DOTNET CLI CHEAT SHEET
+ Most Useful Commands for ASP.NET & .NET
+==========================================
+
+🔹 INFO & ENVIRONMENT
+------------------------------------------
+dotnet --info
+    Show installed SDKs, runtimes, and OS info.
+
+dotnet --list-sdks
+    List installed .NET SDKs.
+
+dotnet --list-runtimes
+    List installed .NET runtimes.
+
+
+🔹 PROJECT & SOLUTION MANAGEMENT
+------------------------------------------
+dotnet new <template> -n <Name>
+    Create a new project (console, web, webapi, mvc, classlib, xunit).
+    Example: dotnet new webapi -n MyApi
+
+dotnet new sln -n <SolutionName>
+    Create a new solution.
+
+dotnet sln add <ProjectPath>
+    Add a project to a solution.
+    Example: dotnet sln add MyApi/MyApi.csproj
+
+dotnet sln list
+    List projects in a solution.
+
+dotnet add package <PackageName>
+    Add a NuGet package.
+    Example: dotnet add package Serilog
+
+dotnet add reference <ProjectPath>
+    Add a reference to another project.
+
+dotnet remove package <PackageName>
+    Remove a NuGet package.
+
+dotnet remove reference <ProjectPath>
+    Remove a project reference.
+
+SOME USEFULL PACKAGE
+-----------------------------------------
+For Repository with EF Core microservice:
+    dotnet add package DotNetEnv //Per i file di environment 
+    dotnet add package Microsoft.Data.SqlClient
+    dotnet add package Microsoft.EntityFrameworkCore
+    dotnet add package Microsoft.EntityFrameworkCore.Design
+    dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+    dotnet add package Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite
+    dotnet add package Microsoft.EntityFrameworkCore.Tools
+
+PLEASE NOTE: Every package derived from EntityFrameworkCore MUST be of the same version as Microsoft.EntityFrameworkCore
+
+and for .net 8 the version above 9 of EF core shouldn't work.
+
+
+For WebApi:
+    dotnet add package dotnetenv --version 3.1.1
+    dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer --version 8.0.19
+    dotnet add package Microsoft.AspNetCore.OpenApi --version 8.0.19
+    dotnet add package Microsoft.EntityFrameworkCore --version 9.0.9
+    dotnet add package Microsoft.EntityFrameworkCore.Design --version 9.0.9
+    dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version 9.0.9
+    dotnet add package Microsoft.EntityFrameworkCore.Tools --version 9.0.9
+    dotnet add package Swashbuckle.AspNetCore --version 6.6.2
+
+
+
+
+
+
+🔹 BUILD & RUN
+------------------------------------------
+dotnet restore
+    Restore project dependencies.
+
+dotnet build
+    Build the project/solution.
+
+dotnet run
+    Build and run the project.
+    Example: dotnet run --urls "http://localhost:5008"
+
+dotnet watch run
+    Run project with auto-reload on code changes (hot reload). 
+
+
+🔹 TESTING
+------------------------------------------
+dotnet test
+    Run tests in the solution or project.
+
+dotnet test --filter "<expression>"
+    Run specific tests.
+    Example: dotnet test --filter "Category=Integration"
+
+
+🔹 PUBLISHING & DEPLOYMENT
+------------------------------------------
+dotnet publish -c Release -o ./publish
+    Build and package app for deployment.
+
+dotnet publish -c Release -r linux-x64 --self-contained true -o ./publish
+    Publish for Linux with runtime included.
+
+
+🔹 DEPENDENCIES
+------------------------------------------
+dotnet list package
+    Show all installed packages.
+
+
+🔹 TOOLS (GLOBAL / LOCAL)
+------------------------------------------
+dotnet tool install -g <ToolName>
+    Install a global tool.
+    Example: dotnet tool install -g dotnet-ef
+
+dotnet tool update -g <ToolName>
+    Update a global tool.
+
+dotnet tool list -g
+    List installed global tools.
+
+
+🔹 ENTITY FRAMEWORK CORE (if using EF)
+------------------------------------------
+For using migrations make sure that the DB is running!!!!!
+
+
+dotnet ef migrations add <MigrationName>
+    Create a new database migration.
+
+dotnet ef migrations add <MigrationName> --startup-project [path to startup project's .csproj]
+    Create a new migration in the repository project
+
+dotnet ef database update
+    Apply migrations to the database.
+
+dotnet ef database update --startup-project [path to startup project in .csproj]
+    Apply migrations to the database from the repository project
+
+dotnet ef migrations list
+    List all migrations.
+
+dotnet ef migrations remove
+    Remove the last migrations created
+
+dotnet ef database drop --startup-project [...] --project [...] --force 
+    Destroy the database, do NOT use in prod
+
+🔹 CLEANING & MAINTENANCE
+------------------------------------------
+dotnet clean
+    Clean build outputs.
+
+dotnet nuget locals all --clear
+    Clear NuGet cache.
+
+
+==========================================
+🚀 Typical Workflow Example
+------------------------------------------
+dotnet new sln -n MySolution
+dotnet new webapi -n MyApi
+dotnet sln add MyApi/MyApi.csproj
+cd MyApi
+dotnet add package Swashbuckle.AspNetCore
+dotnet build
+dotnet run
+==========================================

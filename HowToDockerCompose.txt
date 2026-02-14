@@ -1,0 +1,252 @@
+Every container base himself on a IMAGE, which is the base for creating the container. 
+
+It can contain the souce code or only the excecutable. 
+
+The docker-compose.yaml/.yml file is composed by a forest of tags.
+
+The "root" tags or top level element are 
+    - name: the name of the group of the container, pretty useless
+    - services: every tag inside of it is the description of a container
+    - version: Deprecated in the new version of compose, but the LLM write it very often due to the code which they are trained to
+    - volumes: A volume can exist without being written in the volumes tag but if we need specific setting we have
+              to modify them here. 
+    - network: Same concept about volumes, is not necessary that the network are declared here because if in the 
+               services a network name is mentioned the network is by default created in bridge mode.
+
+
+
+in the "services" the first tag is the container name, we refer to this name when we use the docker CLI,
+by default it is the name of the container (if there isn't a "container_name" tag)
+
+    - profiles: define some labels to allow some container to be executed together 
+    - image: the image to use, usually the string in this tag ha this tamplate : [registry]/[namespace]/[repository]:[version]
+             the registry is the place where the name is resolved, if is not written "docker.io" is used by default
+             which is the docker hub.
+    - build: define a set of tag to define at build-time. The build time is when the container is being created.
+            , an example of tag is "context" which define the path that docker compose take as the relative path
+            , or "dockerfile" which define the name of the dockerfile where there are the instructions for creating the image.
+    - entrypoint: if we want to edit the entrypoint written in the ENTRYPOINT tag in the image.
+                  It is a string array, where the first element is the path to the excecutable to run,
+                  the other elements are any parameters/options 
+    - depends_on: in the list we can write some container and another derivied tag "condition" that has to be "service_healty" to make the service to start and create the container 
+                    or "service_started"
+                 
+    - healthcheck: in this tag there are some condition that led our container to be considered "service_healthy"
+
+    -ports: mapping of certain port of the machine which is hosting the container to the port inside of the container
+                    [outside]:[inside]
+
+    - environment: it's a list of global variables to set, every image has it's own macro so check out the documentation of the
+                    image you want to use.
+
+
+Syntax:
+    - The indentation is 2 spaces, every tab is 2 spaces.
+    - The list are just like in this file, a "-" followed by a tab
+    - At the end of a line there isn't nothing 
+    - ${VARIBLE_NAME} for using a varible in a ".env" file 
+
+
+
+Example:
+
+services:
+  # SQL Server Database
+  db-social:
+    build:
+      context: ./OutdoorzSocial/
+    profiles:
+      - full
+      - db
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: SocialSqlServer
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_PID=Developer
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}     # comes from .env
+    ports:
+      - "11433:1433"                         # Using port 11433 to avoid conflicts
+    volumes:
+      - ./volumes/mssql-data:/var/opt/mssql
+    networks:
+      - kafka-network
+    healthcheck:
+      # Wait until SQL accepts connections
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $$MSSQL_SA_PASSWORD -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  db-auth:
+    build:
+      context: ./OutdoorzAuth/
+    profiles:
+      - full
+      - db
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: AuthSqlServer
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_PID=Developer
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}     # comes from .env
+    ports:
+      - "11432:1433"  
+    volumes:
+      - ./volumes/mssql-data:/var/opt/mssql                       
+    networks:
+      - kafka-network
+    healthcheck:
+      # Wait until SQL accepts connections
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $$MSSQL_SA_PASSWORD -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+
+  
+
+  # Zookeeper for Kafka
+  zookeeper:
+    profiles:
+      - full
+      - kafka
+    container_name: zookeeper
+    image: 'bitnami/zookeeper:3.9.0'
+    ports:
+      - '2181:2181'
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+    networks:
+      - kafka-network
+    volumes:
+      - zookeeper-data:/bitnami/zookeeper
+
+  # Kafka Message Broker
+  kafka:
+    profiles:
+      - kafka
+      - full
+    container_name: kafka
+    image: 'bitnami/kafka:3.6'
+    ports:
+      - '9092:9092'
+      - '29092:29092'                       # Exposing internal listener for host access
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,PLAINTEXT_HOST://:29092
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE=true
+    depends_on:
+      - zookeeper
+    networks:
+      - kafka-network
+    volumes:
+      - kafka-data:/bitnami/kafka
+
+  # Kafka UI for management
+  kafka-ui:
+    profiles:
+      - full
+      - kafka
+    container_name: kafka-ui
+    networks:
+      - kafka-network
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - "9100:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      KAFKA_CLUSTERS_0_JMXPORT: 9997
+    depends_on:
+      kafka :
+        condition: service_started
+      
+# Kafka Initialization to create topics
+  kafka-init:
+    profiles:
+      - full
+      - kafka
+    image: 'bitnami/kafka:3.6'
+    depends_on:
+      kafka:
+        condition: service_started
+    networks:
+      - kafka-network
+    entrypoint: ["bin/sh", "-c"]
+    command:
+      - |
+        kafka-topics.sh --bootstrap-server kafka:9092 --list
+        kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --partitions 1 --replication-factor 1 --topic register-request-topic
+        kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --partitions 1 --replication-factor 1 --topic register-response-topic
+        kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --partitions 1 --replication-factor 1 --topic test-topic
+
+
+  # OutdoorzSocial API
+  social-api:
+    profiles:
+      - full
+    build:
+      context: ./OutdoorzSocial/OutdoorzSocial.WebApi
+      dockerfile: Dockerfile
+    container_name: outdoorz-social-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      DB_PASSWORD: ${DB_PASSWORD}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    depends_on:
+      db-social:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    ports:
+      - "8081:8080"                        # Using port 8081 for social API
+    networks:
+      - kafka-network
+    volumes:
+      - ./logs:/app/logs                   # For application logs
+
+  
+  auth-api:
+    profiles:
+      - full
+    build:
+      context: ./OutdoorzAuth/Outdoorz.Auth
+      dockerfile: Dockerfile
+    container_name: outdoorz-auth-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      db-auth:
+        condition: service_healthy
+    ports:
+      - "8080:8080"                        # Auth API on port 8080
+    networks:
+      - kafka-network
+
+# Named volumes for data persistence
+volumes:
+  mssql-data:
+    driver: local
+  zookeeper-data:
+    driver: local
+  kafka-data:
+    driver: local
+
+# Network for service communication
+networks:
+  kafka-network:
+    driver: bridge
+
+
+
+

@@ -1,0 +1,95 @@
+How to use R2 API, it's the same as the Amazon S3 api. 
+
+
+public class CloudflareR2Config
+{
+    public string ServiceURL { get; set; } = string.Empty;
+    public string AccessKeyId { get; set; } = string.Empty;
+    public string AccessKeySecret { get; set; } = string.Empty;
+    public string AccountId { get; set; } = string.Empty;
+    public string BucketName { get; set; } = string.Empty;
+}
+You can get all of this informations through the R2 overview on cloudflare web site, only in the R2 overview.
+
+
+To upload 
+static async Task PutObject()
+{
+  var request = new PutObjectRequest
+  {
+    FilePath = @"/path/file.txt",
+    BucketName = "sdk-example",
+    DisablePayloadSigning = true,
+    DisableDefaultChecksumValidation = true
+  };
+
+  var response = await s3Client.PutObjectAsync(request);
+
+  Console.WriteLine("ETag: {0}", response.ETag);
+}
+// ETag: "186a71ee365d9686c3b98b6976e1f196"
+
+To download
+static async Task GetObject()
+{
+  var bucket = "sdk-example";
+  var key = "file.txt" // Full path
+
+  var response = await s3Client.GetObjectAsync(bucket, key);
+
+  Console.WriteLine("ETag: {0}", response.ETag);
+}
+// ETag: "186a71ee365d9686c3b98b6976e1f196"
+
+
+In EF core if you use Stream class for transfering large file note that R2 don't accept normal file stream, 
+but wants a "seekable" file stream for optimisation purposes, because whitout a seekable fs a file large many 
+GB would be fully trasfered all in once through RAM.
+
+if nameofFileStreamVariables.CanSeek is false you have to recreate it ad a MemoryStream object, that is a Stream which lives in RAM memory
+
+For R2 the Client MUST be like this:
+
+builder.Services.AddSingleton<IAmazonS3>(sp =>
+{
+    var cfg = sp.GetRequiredService<IOptions<CloudflareR2Config>>().Value;
+    var amazonS3Config = new AmazonS3Config
+    {
+        ServiceURL = cfg.ServiceURL,
+        ForcePathStyle = true,
+        AuthenticationRegion = "auto",
+        UseHttp = false
+    };
+
+    var creds = new BasicAWSCredentials(cfg.AccessKeyId, cfg.AccessKeySecret);
+
+    return new AmazonS3Client(creds, amazonS3Config);
+}
+
+And the requests for an UPLOAD like this:
+
+  var request = new PutObjectRequest
+          {
+              BucketName = _config.BucketName,
+              Key = key,
+              InputStream = uploadStream,
+              AutoCloseStream = false,
+
+              // THOSE 2 OPTIONS ARE A MUST HAVE BECAUSE R2 DONT SUPPORT SigV4 WHICH IS A AWS R3 FUNCTIONALITY 
+              DisablePayloadSigning = true,
+              DisableDefaultChecksumValidation = true
+          };
+          
+  var response = await _s3Client.PutObjectAsync(request);
+
+For a GetObject all you need is a bucket and a key 
+
+static async Task GetObject()
+{
+  var bucket = "sdk-example";
+  var key = "file.txt"
+
+  var response = await s3Client.GetObjectAsync(bucket, key);
+}
+
+BTW is all written here: https://developers.cloudflare.com/r2/examples/aws/aws-sdk-net/

@@ -1,0 +1,79 @@
+L'autorizzazione su ASP.NET core funziona grazie anche ad oggetti detti Claims, che altro non sono se non delle coppie chiave/valore
+
+Quando viene accettata una richiesta HTTP il middleware di autenticazione (per intenderci quello che si attiva con builder.Services.AddAuthentication) 
+crea un oggetto ClaimsPrincipal, che altro non è se non una grande serie di Claims gerarchici (Praticamente una specie di json), 
+ossia HttpContext.User
+
+middleware autenticazione con
+        [Authorize]
+Sopra la action del controller automaticamente verifica la firma, la scadenza, l'audience e l'issuer del token in entrata.
+
+I token JWT sono composti da Header, Payload e la firma (ossia il contenuto digerito, verificabile tramite la chiave simmetrica).
+Come dice il nome Json Web Token sono dei Json e i Claim altro non sono altro che degli altri record json che si possono aggiungere oltre a quelli di default.
+
+Si possono aggiungere dei Claims per i ruoli (così che un token abbia anche un ruolo, es. token-admin o un token-user),
+così da poter proteggere le action con dei criteri di ruolo
+        [Authorize(Roles=("Admin, Moderator"))]
+
+------------------------------------------------------------------------------------------------------------
+
+JwtSecurityToken è la classe di ASP.NET core che rappresenta il token JWT
+Costruttore:
+public JwtSecurityToken(
+    string issuer = default,
+    string audience = default, 
+    System.Collections.Generic.IEnumerable<System.Security.Claims.Claim> claims = default, 
+    DateTime? notBefore = default, 
+    DateTime? expires = default, 
+    Microsoft.IdentityModel.Tokens.SigningCredentials signingCredentials = default);
+
+Microsoft.IdentityModel.Tokens.SigningCredentials è la classe che specifica come verrà firmato il token
+Costruttore:
+public SigningCredentials(Microsoft.IdentityModel.Tokens.SecurityKey key, string algorithm);
+
+Per i Claims si crea 
+
+var claims = new List<Claim>{ ... }
+
+var claims = new List<Claim>
+{new JwtSecurityTokenHandler().WriteToken(token);
+    new(JwtRegisteredClaimNames.Sub, userId.ToString()),       // "chi" è l’utente (ID)
+    new("name", username),                                     // nome/username leggibile
+    new(JwtRegisteredClaimNames.Email, email),                 // email
+    new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")), // ID univoco del token
+    new(JwtRegisteredClaimNames.Iat,
+        new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds().ToString(),
+        ClaimValueTypes.Integer64)                             // emesso alle (epoch seconds)
+};
+ 
+e poi per i ruoli 
+
+foreach (var r in roles.Where(r => !string.IsNullOrWhiteSpace(r)))
+{
+    claims.Add(new Claim("role", r!));   // <— qui
+}
+
+  !!!PER SCRIVERE IL TOKEN!!!
+
+  string tokenstr = new JwtSecurityTokenHandler().WriteToken(token);
+
+La classe JwtSecurityTokenHandler permette anche di verificare il token.
+
+Bisogna prima instanziare una classe TokenValidationParameters, con delle properties ben precise
+
+var validationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = validIssuer,
+
+        ValidateAudience = true,
+        ValidAudience = validAudience,
+
+        ValidateLifetime = true, // controlla exp e nbf
+        ClockSkew = TimeSpan.Zero, // no tolleranza (default è 5 min)
+
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(key)
+    };
+
+    

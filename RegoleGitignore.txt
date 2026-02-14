@@ -1,0 +1,17 @@
+# Ignore all log files
+*.log
+
+# Ignore temporary files
+*.tmp
+
+# Ignore the node_modules folder
+node_modules/
+
+# Ignore environment files
+.env
+
+# Ignore build output
+dist/
+
+# But keep this specific log file, even if *.log is ignored
+!important.log

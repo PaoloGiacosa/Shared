@@ -1,0 +1,46 @@
+Dockerfile is a text document used to build a Docker image.
+
+A custom image the most of the cases is based on a "base image"
+
+es. FROM mcr.microsoft.com/dotnet/sdk:8.0
+
+In this way we can start with an operative system already loaded with
+libraries already installed.
+
+After the FROM command there is often a RUN program which tells the container to run internally
+a command, it is usefull to install dependencies
+
+Other common instruction:
+WORKDIR <path> - this instruction specifies the "working directory" or the path 
+in the image where files will be copied and commands will be executed.
+
+COPY <host-path> <image-path> - this instruction tells the builder to copy files from 
+the host and put them into the container image.
+
+ENV <name> <value> - this instruction sets an environment variable that a running container will use.
+
+EXPOSE <port-number> - this instruction sets configuration on the image that indicates 
+a port the image would like to expose.
+
+USER <user-or-uid> - this instruction sets the default user for all subsequent instructions.
+
+CMD ["<command>", "<arg1>"] - this instruction sets the default command a 
+container using this image will run.
+
+
+In the docker compose we can refer to the dockerfile in the same directory in this way:
+
+version: '3.9'
+
+services:
+  myapp:
+    build:
+      context: .       # directory where Dockerfile is located
+      dockerfile: Dockerfile   # optional if file is named 'Dockerfile'
+    image: myapp:latest  # optional: name/tag for the built image
+    ports:
+      - "8080:80"
+    
+Visual Studio generate a dockerfile which do a so called multi stage-build. 
+Where for building the runtime container, it create 3 different container, 
+one for the build, one for the runtime and one for the pubblishment

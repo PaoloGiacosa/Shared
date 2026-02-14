@@ -1,0 +1,979 @@
+\documentclass{article}
+\usepackage{listings}
+\usepackage{spverbatim}
+\usepackage{xcolor}
+\usepackage[a4paper, total={6in, 8in}]{geometry}
+
+
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\scriptsize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,    
+    showlines =false,
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+\renewcommand{\footnoterule}{
+  \vspace{10pt} % spazio prima della linea
+  \noindent\centering\rule{1\textwidth}{0.4pt} 
+  \vspace{1pt}
+}
+
+
+
+
+\title{Golang in a nutshell}
+\author{Paolo Giacosa}
+
+\begin{document}
+\section{Introduction}
+Golang is a low level, statically typed \footnote{it mean once a variable is created with a type it can only store data of that type} language written in C and later rewrited in Golang itself, made by Google.
+
+It do has the \textbf{garbage collector} and its compiled
+
+
+
+Every program in \textbf{Go} is made up \textbf{package}.
+
+The entrypoint is the \textbf{main} function of the \textbf{main} package  
+
+\begin{lstlisting}[language=Go]
+package main
+
+import (
+	"fmt"
+	"math/rand"
+)
+
+func main() {
+	fmt.Println("My favorite number is", rand.Intn(10))
+}
+\end{lstlisting}
+
+In this example we import in out package the path \texttt{fmt} and \texttt{math/rand}.
+
+\texttt{fmt} is the standard library in Golang
+
+\textbf{Convention}: exported name (variables from a imported package i.e. a library) are written in capital letter (es math.Pi) and user names must to be written in lowcase
+
+
+\begin{lstlisting}[language=Go]
+func add(x int, y int) int { //or (x, y int) is accepted as well
+	return x + y
+}
+\end{lstlisting}
+This is an example of a function it can take zero or more arguments
+
+Notice that the type comes after the variable name.
+
+\begin{lstlisting}[language=Go]
+    package main
+
+    import "fmt"
+
+    func swap(x,y string )(string, string){
+        return y,x
+    }
+
+    func main() {
+	a, b := swap("hello", "world")
+	fmt.Println(a, b)
+    }
+\end{lstlisting}
+This swap function returns a couple of strings. This writing is suitable not only for couples but also for trios and so on. Like in the example below
+\begin{verbatim}
+    func swap(x, y, z string) (string, string, string) {
+	return y, x, z
+}
+\end{verbatim}
+Functions in Go can return variables 
+\begin{verbatim}
+    func split(sum int) (x, y int) {
+	x = sum * 4 / 9
+	y = sum - x
+	return
+}
+\end{verbatim}
+This is known as \textit{naked return} but it retun implicitly the two variables defined in the signature.
+\subsection*{Variables}
+the \texttt{var} statement declare a list of names followed by the type
+
+\begin{spverbatim}
+    var c, python, java bool
+    var i int
+    var j int = 2
+    var one, two, tree = true, false, "ciao!" // in this case the type can be omitted
+\end{spverbatim}
+\subsubsection*{The := statement}
+\textbf{ONLY in functions} this statement allow implicit type declaration i.e. type inference based on the right value (advanced C++ concept because I'm a god) insered
+\begin{verbatim}
+    k := 3
+\end{verbatim}
+Outside a function, every statement begins with a keyword (\texttt{var}, \texttt{func}, and so on) and so the := construct is not available.
+\subsubsection*{Constants}
+\begin{verbatim}
+const Pi = 3.14
+\end{verbatim}
+Constants cannot be declared using the := syntax.
+
+
+\subsection*{Basic types}
+\begin{itemize}
+    \item bool
+    \item string
+    \item int int8 int16, int32, int64, uint, uint8, uint16, uint32
+    \item byte 
+    \item rune
+    \item float32, float64
+    \item complex64, complex128
+\end{itemize}
+\subsubsection*{Zero values}
+\begin{itemize}
+    \item 0 for nuemric types
+    \item \texttt{false} for bool
+    \item \texttt{""} for strings
+\end{itemize}
+\subsection*{Cast}
+Cast in Go it's pretty easy, the basic rule is \textbf{T(value)} where \textbf{T} is the type you want your value to convert to.
+\begin{verbatim}
+var a int = 10
+var b float64 = float64(a)
+\end{verbatim}
+\section{flow control structure}
+\subsection*{for loops}
+\begin{verbatim}
+sum := 0
+	for i := 0; i < 10; i++ {
+		sum += i
+	}
+\end{verbatim}
+You can put nothing in the first and last statement of the for, doing that you got a while cycle.
+
+
+Because in Go there is no while cycle there is only for but without the first and the last statement.
+\begin{verbatim}
+for sum < 1000 {
+		sum += sum
+	}
+\end{verbatim}
+You can also do a for without statements, this is a infinite loop
+
+\subsection*{if loops}
+Also the \textbf{if loops} are the same as C/C++/Java but without the '()' brackets
+
+
+As the for loops if loops can come with a statement that declare a varible before the starting cycle 
+\begin{verbatim}
+if v := math.Pow(x, n); v < lim {
+		return v
+	}  
+\end{verbatim}
+v is available only in the if block and in the other else, else if blocks derived.
+
+The else structure is the same as C/C++/Java
+
+\subsection*{Switch}
+The switch structure is the same as C++/C/Js/PHP ecc.. 
+
+Cases don't need the break which is provided automatically
+
+\begin{verbatim}
+switch variabile := 7; variabile {
+    case 1:
+        // do something
+    case 2: 
+        // do something
+    case f():
+        //
+    default:
+        // my nigga
+}
+
+\end{verbatim}
+The cases are evaluated from top to bottom, for example if \texttt{variabile} is 1 \texttt{f} is not called
+
+
+\textbf{Note:} a case without a condition is same as switch true
+
+Using a switch is a simpel way to write long if else chain
+
+\subsection*{defer}
+the keyword \textbf{defer} execute a command after only if the block where is located terminate.
+
+It is used to fill the gap with the other languages which have construct such as \texttt{finally} or destructors
+
+The defers are called in a LIFO order, because they are pushed into a stack wich is printed starting from the top
+\begin{lstlisting}[language=Go]
+func demo(){
+    defer fmt.Print(1)
+    defer fmt.Print(2)
+    defer fmt.Print(3)
+}
+\end{lstlisting}
+Here the output in 3 2 1
+
+And the defer evaluate the arguments immediately, not a return terminate
+\begin{lstlisting}[language=Go]
+x := 10
+defer fmt.Print(x)
+x = 20
+\end{lstlisting}
+The output is 10
+
+\section{Pointers}
+Pointers work just like C++
+\begin{verbatim}
+var p *int 
+\end{verbatim}
+The \& operator generate a pointer to a name
+\begin{verbatim}
+i := 42
+p = &i
+\end{verbatim}
+The * operator is used for dereferencing, so for accessing the pointer's underlying value
+\begin{verbatim}
+*p = 21
+\end{verbatim}
+Unlike C/C++ , Go don't have no pointer arithmetic
+\section{Structs}
+\begin{verbatim}
+type Vertex struct{
+    X int
+    Y int
+}
+\end{verbatim}
+Struct fields are accessed using the \textbf{dot operator}
+\begin{lstlisting}[language=Go]
+type Vertex struct {
+	X int
+	Y int
+}
+
+var (
+	v1 = Vertex{1, 2}  // has type Vertex
+	v2 = Vertex{X: 1}  // Y:0 is implicit
+	v3 = Vertex{}      // X:0 and Y:0
+	p  = &Vertex{1, 2} // has type *Vertex
+)
+
+func main() {
+	v := Vertex{1, 2}
+	v.X = 4
+    y := &v
+	fmt.Println(v.X, y.X) // Syntax sugar we can write y.X instead of (*y).X
+    fmt.Println(v1, p,v2,  )
+}
+\end{lstlisting}
+\section{Array and Slices}
+Array are declared like that
+\begin{verbatim}
+var a [10]int 
+\end{verbatim}
+Go is statically typed and an array's length is part of his type so it cannot be resized
+
+\subsection*{Slices}
+Slices are much more common than arrays in Go, because they are dynamically sized.
+\begin{verbatim}
+[]T
+\end{verbatim}
+T is the type of the element that we want to create the slice for
+
+A slices is formed by specifying two indices a lower and a upper bound 
+\begin{verbatim}
+a[low:high]
+\end{verbatim}
+\begin{lstlisting}[language=Go]
+primes := [6]int{2, 3, 5, 7, 11, 13}
+
+var s []int = primes[1:4]
+\end{lstlisting}
+\textbf{A slice don't store any data}, it just describe a section of an underlying array.
+Changing the data of a slice effectively do modify the corrisponding elements of its underlying array.
+
+\begin{lstlisting}[language=Go]
+r := []bool{true, false, true, true, false, true}
+
+s := []struct {
+		i int
+		b bool
+	}{
+		{2, true},
+		{3, false},
+		{5, true},
+		{7, true},
+		{11, false},
+		{13, true},
+	}
+\end{lstlisting}
+Every time Go come along those writing, it create the array and then it builds a slice that reference it.
+
+\begin{verbatim}
+a[0:10]
+a[:10] //you can omit the upper or lower bound 
+a[0:]  // and use defaults instead
+a[:]   // which are 0 and the last index
+\end{verbatim}
+
+There are some function defined on slices, like
+\begin{lstlisting}[language=Go]
+printSlice(s)
+len(s) // length of the slice
+cap(s) // number of elements in the underlying array
+\end{lstlisting}
+It's possible to resize a slice with the operato[]
+\begin{verbatim}
+s := []int{2, 3, 5, 7, 11, 13}
+s = s[:0]
+s = s[2:]
+\end{verbatim}
+The \textbf{zero value} of a slice is \texttt{nil}, it doesn't have an underlying array
+
+\subsubsection*{Declaration}
+Up until now all the time when it comes to create a slice we always declared and defined it. 
+
+For declaring a blank slice we have to use a built-in Go function name \textbf{make}
+\begin{verbatim}
+a := make([]int, 5)  // len(a)=5
+b := make([]int, 0, 5) //len(b)=0 cap(b)=5
+c := b[:2]
+printSlice(c)
+\end{verbatim}
+the output is 
+\begin{verbatim}
+c len=2 cap=5 [0 0]
+\end{verbatim}
+In the case of int the "blank" defautl value is 0
+\subsubsection*{Slice of slices}
+A slice can contain every type including other slices
+\begin{lstlisting}[language=Go]
+board := [][]string{
+		[]string{"_", "_", "_"},
+		[]string{"_", "_", "_"},
+		[]string{"_", "_", "_"},
+}
+\end{lstlisting}
+In this case with a slice of slice we create a board for tic tac toe (tris in italiano)
+\subsection*{Operations on slices}
+\textbf{append}
+\begin{lstlisting}[language=Go]
+func main(){
+    var s []int
+    
+    s = append(s, 0)
+    s = append(s, 1)
+    s = append(s, 2, 3, 4, 5)
+}
+\end{lstlisting}
+The \textbf{range} form of a for loop iterate over a slice or a map.
+\begin{lstlisting}[language=Go]
+var a = []int{1, 2, 3, 4, 5, 6, 7}
+for i, v := range a {
+    fmt.Printf(i, v)
+}
+\end{lstlisting}
+In this for the first element is the index (\texttt{i} in the example) and the second is the value in the slice at the index i (in the example it is \texttt{v})
+
+You can skip one of this value by putting a \texttt{\_}
+\begin{verbatim}
+for i, _ := range pow 
+for _, value := range pow 
+\end{verbatim}
+\section{Formatting in Standard Output}
+\begin{verbatim}
+fmt.Printf("I have %d apples\n", 5)
+\end{verbatim}
+
+Explanation:
+\begin{itemize}
+\item \texttt{"I have \%d apples \\ n"} is the format string
+\item \texttt{\%d} is a placeholder for an integer
+\item \texttt{5} is the value that replaces \texttt{\%d}
+\end{itemize}
+
+Output:
+\begin{verbatim}
+I have 5 apples
+\end{verbatim}
+
+The value is printed \textbf{inline}, without string concatenation.
+
+\bigskip
+
+\textbf{Why Use \texttt{Printf} Instead of Concatenation}
+
+Non-idiomatic approach:
+\begin{verbatim}
+fmt.Println("I have " + strconv.Itoa(5) + " apples")
+\end{verbatim}
+
+Idiomatic Go:
+\begin{verbatim}
+fmt.Printf("I have %d apples\n", 5)
+\end{verbatim}
+
+\bigskip
+
+\textbf{Common Format Verbs}
+
+\textbf{Integers}
+\begin{verbatim}
+%d decimal
+%b binary
+%x hexadecimal
+\end{verbatim}
+
+Example:
+\begin{verbatim}
+fmt.Printf("dec=%d bin=%b hex=%x\n", 10, 10, 10)
+\end{verbatim}
+
+Output:
+\begin{verbatim}
+dec=10 bin=1010 hex=a
+\end{verbatim}
+
+\bigskip
+
+\textbf{Strings}
+
+\begin{verbatim}
+%s string
+\end{verbatim}
+
+\begin{verbatim}
+fmt.Printf("Hello %s\n", "Go")
+\end{verbatim}
+
+\bigskip
+
+\textbf{Booleans}
+
+\begin{verbatim}
+%t
+\end{verbatim}
+
+\begin{verbatim}
+fmt.Printf("IsGoFun=%t\n", true)
+\end{verbatim}
+
+\bigskip
+
+\textbf{Floating-Point Numbers}
+
+\begin{verbatim}
+%f default precision
+%.2f two decimal places
+\end{verbatim}
+
+\begin{verbatim}
+fmt.Printf("Pi = %.2f\n", 3.14159)
+\end{verbatim}
+
+Output:
+\begin{verbatim}
+Pi = 3.14
+\end{verbatim}
+
+\bigskip
+
+\textbf{Multiple Values in One Line}
+
+Each format verb consumes arguments \textbf{in order}:
+
+\begin{verbatim}
+fmt.Printf("%s is %d years old\n", "Alice", 30)
+\end{verbatim}
+
+Mapping:
+\begin{itemize}
+\item \texttt{\%s} $\rightarrow$ \texttt{"Alice"}
+\item \texttt{\%d} $\rightarrow$ \texttt{30}
+\end{itemize}
+
+\bigskip
+
+\textbf{The Universal Verb: \texttt{\%v}}
+
+The \texttt{\%v} verb prints values using their default representation and is very common in idiomatic Go.
+
+\begin{verbatim}
+fmt.Printf("Value: %v\n", myVar)
+\end{verbatim}
+
+For structs with field names:
+\begin{verbatim}
+fmt.Printf("User: %+v\n", user)
+\end{verbatim}
+
+\bigskip
+
+\textbf{Printf vs Println vs Sprintf}
+
+\begin{itemize}
+\item \texttt{Println}: prints values separated by spaces
+\item \texttt{Printf}: prints using format verbs
+\item \texttt{Sprintf}: returns the formatted string
+\end{itemize}
+
+\begin{verbatim}
+msg := fmt.Sprintf("User %s has id %d", "Bob", 42)
+fmt.Println(msg)
+\end{verbatim}
+
+\bigskip
+
+\textbf{Important Notes}
+
+\begin{itemize}
+\item The % symbol is \textbf{not arithmetic} in this context
+\item Each format verb must match the argument type
+\item Type mismatches cause a runtime panic
+\end{itemize}
+
+Example of incorrect usage:
+\begin{verbatim}
+fmt.Printf("%d", "oops")
+\end{verbatim}
+
+\bigskip
+
+\textbf{Cheat Sheet}
+
+\begin{verbatim}
+%d int
+%s string
+%f float
+%t bool
+%v any value
+%% literal percent sign
+\end{verbatim}
+
+Printing a literal %:
+\begin{verbatim}
+fmt.Printf("Progress: 100%%\n")
+\end{verbatim}
+
+\section{Maps}
+A map maps keys to value
+
+The \textbf{make} function retuns here, and it return a map of the given type
+\begin{lstlisting}[language=Go]
+type Vertex struct{
+    Lat, Long float64
+}
+
+var m map[string]Vertex
+
+func main() {
+    m = make(map[string]Vertex)
+    m["Universita"] = Verttex{
+        40.6666, -69.420
+    }
+    fmt.Println(m["Universita"])
+}
+\end{lstlisting}
+You can insert, update a retrieve an element in a map with the sintax [] just like the other languages, but for removing you heve to use the \textbf{delete function}
+\begin{verbatim}
+delete(m, keys)
+\end{verbatim}
+You can check wheather a key is present in a map
+\begin{verbatim}
+elem, ok = m[key]
+elem, ok := m[key] // if they weren't already declared
+\end{verbatim}
+If \texttt{ok} is \texttt{true} \texttt{key} is in \texttt{m} if not, \texttt{ok} is \texttt{false}
+
+\subsection*{Function value}
+Function are values too. They can be passed around just like other values.
+
+Functions are a type, you can do an array or a slice of functions.
+\begin{verbatim}
+funcs := []func(){}  
+\end{verbatim}
+\begin{lstlisting}[language=Go]
+func compute(fn func(float64, float64) float64) float64 {
+	return fn(3, 4)
+}
+
+func main() {
+	hypot := func(x, y float64) float64 {
+		return math.Sqrt(x*x + y*y)
+	}
+	fmt.Println(hypot(5, 12))
+
+	fmt.Println(compute(hypot))
+	fmt.Println(compute(math.Pow))
+}
+\end{lstlisting}
+In this example the func computer take as parameter a function that take 2 float64 as input and return a float 64
+
+This function in the main will be \texttt{hypot}, which is a lambda function which return the pitagora's therorem $\sqrt{x^2 + y^2}$
+
+A function can be a \textbf{closure}, which is a function value that references variables from outside its body.
+
+This mechanism is triggered when, in a function, as a return value is used a \textbf{func value}. So you can save in a variable the func value ad use the return-function every time you want, if there is some variables change in the return-function they are memorized as the \textbf{state} of the func value stored in the variable. The variables are passed by reference
+\begin{lstlisting}[language=Go]
+func contatore() func() int {
+    x := 0
+
+    return func() int {
+        x = x + 1
+        return x
+    }
+}
+
+func main(){
+    c := contatore()
+
+    fmt.Println(c()) // 1
+    fmt.Println(c()) // 2
+    fmt.Println(c()) // 3
+}
+\end{lstlisting}
+Basically it returns a \textbf{button} that you can trigger for \textbf{using the return function}. 99\% of the time this are used for storing a state and the return function to change it.  
+\section{Methods}
+\textbf{Go doesn not have classes}. But you can define methods on types (structs)
+
+The function take as argument the type and is callable by every name with that type with the notation name.foo()
+\begin{lstlisting}[language=Go]
+type Vertex struct {
+	X, Y float64
+}
+
+func (v Vertex) Abs() float64 {
+	return math.Sqrt(v.X*v.X + v.Y*v.Y)
+}
+
+func main() {
+	v := Vertex{3, 4}
+	fmt.Println(v.Abs())
+}
+\end{lstlisting}
+We can notice that \texttt{v Vertex} is written before the function name, for highlighting who is the receiver in out case every variable with Vertex type 
+
+You can only declare a method with a receiver whose type is defined \textbf{in the same package}
+
+\subsection*{Pointer receivers}
+You can declare methods with pointer receivers
+\begin{lstlisting}[language=Go]
+func (v Vertex) Abs() float64 {
+	return math.Sqrt(v.X*v.X + v.Y*v.Y)
+}
+
+func (v* Vertex) Scale(f float64) {
+	v.X = v.X * f
+	v.Y = v.Y * f
+}
+
+func main() {
+	v := Vertex{3, 4}
+	v.Scale(10)
+	fmt.Println(v.Abs())
+}
+\end{lstlisting}
+The pointer receiver seems to not change anything, you can call the method with the classical dot notation, we get in touch with the difference if we try to delete the * in the \texttt{scale} method, we find out that the effect of scale are not saved on v, we need this kind of receiver if we want the changes to be maintained in the struct.
+
+Functions with a \textbf{pointer argument} must have the \& notation instead of the function with \textbf{pointer receivers} that don't need it.
+
+This thing happen in reverse direction as well. If you take a value as an argument, if you give a reference (\& notation) it return a compilation error.
+Whereas methods with value receivers (reminder. function with value receiver are the one with the name of the type written before the name of the method) can take either a value or a pointer when they are called.
+
+\subsubsection*{Value or pointer receivers?}
+You should use a pointer receiver when
+\begin{enumerate}
+    \item You want an extern variable to maintain changes appplied in the function
+    \item To avoid copying the value on each method call 
+\end{enumerate}
+\section{Interfaces}
+An \textbf{interfaces} type is defined as a \textbf{set of method signatures}
+
+Go make the implements in a \textbf{silent way}, is it sufficent to implement a 
+
+\begin{lstlisting}[language=Go]
+type Abser interface {
+	Abs() float64
+}
+
+func main() {
+	var a Abser
+	f := MyFloat(-math.Sqrt2)
+	v := Vertex{3, 4}
+
+	a = f  // a MyFloat implements Abser
+	a = &v // a *Vertex implements Abser
+
+	// In the following line, v is a Vertex (not *Vertex)
+	// and does NOT implement Abser.
+	a = v
+
+	fmt.Println(a.Abs())
+}
+
+type MyFloat float64
+
+func (f MyFloat) Abs() float64 {
+	if f < 0 {
+		return float64(-f)
+	}
+	return float64(f)
+}
+
+type Vertex struct {
+	X, Y float64
+}
+
+func (v *Vertex) Abs() float64 {
+	return math.Sqrt(v.X*v.X + v.Y*v.Y)
+}
+\end{lstlisting}
+
+In this code there is an error at line 15 because \texttt{Vertex} doesn't implement \texttt{Abser} but only \texttt{*Vertex}. Because the reicever of the implementation of \texttt{Abs()} is a \texttt{Vertex*}
+
+In this code we can see also an interesting features of Go, we define \texttt{MyFloat} with the simple line \texttt{type MyFloat float64} and Go on default create a constructor
+\subsubsection*{Under the hood}
+Under the hood interfaces works like a set of couples, a \textbf{value} and a \textbf{concrete type}.
+
+
+Calling a method means executing the method with the same name (concrete value) of the underlying value types.
+
+It can exist an interface with a value type but with a concrete value equal to \textbf{nil}, this can happen if you create a variable with of a type that do implement the interface method, and if you initialize it to nil.
+
+This is for saying that even if you have a null pointer of a type, you can still call its methods with a \textbf{nil receiver}.\footnote{An interface value that holds a nil concrete value is \textbf{not-nil}  }
+
+\subsubsection*{nil interface value}
+A nil interface value holds neither a value nor concrete type. In this case, calling a method is a run-time error.
+
+Example:
+\begin{lstlisting}[language=Go]
+type I interface {
+	M()
+}
+
+func main() {
+	var i I
+	describe(i)
+	i.M()
+}
+
+func describe(i I) {
+	fmt.Printf("(%v, %T)\n", i, i)
+}
+\end{lstlisting}
+An interface type that specifies zero methods is know as the \textit{empty interface}, is used when a function handle a value of an \textbf{unknown type}.
+
+Example:
+\begin{lstlisting}[language=Go]
+func main() {
+	var i interface{}
+	describe(i)
+
+	i = 42
+	describe(i)
+
+	i = "hello"
+	describe(i)
+}
+
+func describe(i interface{}) {
+	fmt.Printf("(%v, %T)\n", i, i)
+}
+\end{lstlisting}
+\subsubsection*{type assertions in interfaces}
+A \textit{type assertion} provides access to an interface value's 
+\begin{verbatim}
+    t := i.(T)
+\end{verbatim}
+This assert that the interface \texttt{i} contains the concrete type \texttt{T} and assign the underlying value to t, if the interface don't holds the value T it is \textbf{triggered a panic}
+
+For checking if the assertion succedes it exist this writing returning a boolean
+\begin{verbatim}
+t, ok := i.(T)
+\end{verbatim}
+With those assertions we can create a switch 
+\begin{verbatim}
+switch v := i.(type) {
+case T:
+    // here v has type T
+case S:
+    // here v has type S
+default:
+    // no match; here v has the same type as i
+}
+\end{verbatim}
+Below an example of this kind of switch 
+\begin{lstlisting}[language=Go]
+func do(i interface{}) {
+	switch v := i.(type) {
+	case int:
+		fmt.Printf("Twice %v is %v\n", v, v*2)
+	case string:
+		fmt.Printf("%q is %v bytes long\n", v, len(v))
+	default:
+		fmt.Printf("I don't know about type %T!\n", v)
+	}
+}
+
+func main() {
+	do(21)
+	do("hello")
+	do(true)
+}
+
+\end{lstlisting}
+\subsection*{Stringers}
+Is a intertface from the \texttt{fmt} standard library package, that define only one method 
+\begin{verbatim}
+type Stringer interface {
+    String() string
+}
+\end{verbatim}
+Which is the method \texttt{ToString} of Java and C\#, it describe an type as a string.
+
+Example below
+\begin{lstlisting}[language=Go]
+type Money struct {
+    Amount int64
+    Curr   string
+}
+
+func (m Money) String() string {
+    return fmt.Sprintf("%d %s", m.Amount, m.Curr)
+}
+\end{lstlisting}
+
+\section{Errors}
+Go program express error state with \texttt{error} value. 
+
+
+\texttt{error} is nothing but a built-in interface like \texttt{Stringer} 
+\begin{verbatim}
+type error interface {
+    Error() string
+}
+\end{verbatim}
+Conventionally function in Go return an error value, which if it has a non-nil value it point that an error occurred during execution.
+
+A nil error \textbf{denotes success}.
+\section{Reader}
+The \texttt{io} package specifies \texttt{io.Reader} interface, which represent the read end of a stream of data.
+
+It has a \texttt{Read} method defined as follows 
+\begin{verbatim}
+func (T) Read(b []byte) (n int, err error)
+\end{verbatim}
+It takes a byte slice to populate with the data read and furthermore it return the number of bytes populated and an error value. It return an \texttt{io.EOF} error when the stream ends.
+
+\begin{lstlisting}
+type Reader interface{
+    Read(p []byte) (n int, err error)
+}
+\end{lstlisting}
+There is also the \textbf{Writer interface}, that takes a populated byte slice and write it elsewhere
+\begin{lstlisting}
+type Writer interface{
+    Write(p []byte) (n int, err error)
+}
+\end{lstlisting}
+\section{Image}
+The package image defines the \texttt{Image} interface, is a basic 2D image library 
+
+//TODO 
+
+\section{Generics}
+Generics are available as well on Go functions 
+\begin{verbatim}
+func Index[T comparable](s []T, x T) int
+\end{verbatim}
+This is a declaration of a slice \texttt{s} of \texttt{T} elements which are of a type which implement the \texttt{comparable}\footnote{Is refered as a \textbf{constraint} that permit the use of == and != operator} interface
+
+
+Example of generics in a function
+\begin{lstlisting}
+// Index returns the index of x in s, or -1 if not found.
+func Index[T comparable](s []T, x T) int {
+	for i, v := range s {
+		// v and x are type T, which has the comparable
+		// constraint, so we can use == here.
+		if v == x {
+			return i
+		}
+	}
+	return -1
+}
+\end{lstlisting}
+Example of generic in a type 
+\begin{lstlisting}
+type List[T any] struct {
+	next *List[T]
+	val  T
+}
+\end{lstlisting}
+
+\section{concurrency}
+\subsection*{Goroutines}
+A \textbf{goroutine} a \textit{lightwight thread} (LWP) managed by Go runtime
+\begin{verbatim}
+go f(x,y,z)
+\end{verbatim}
+Go start a new routine with the \texttt{f} function, the keyword for triggering this kinf of routine is \texttt{\textbf{go}}.
+
+
+Goroutine run in the same address space, so the access to the same shared memory should be regulated
+\subsection*{Channels}
+\textbf{Channels} are a typed conduit through which you can send and receive value                                                                                                                                                                                                                                                                                                                             
+
+\begin{verbatim}
+ch <- v // Send v to channel ch
+v := <-ch // Reveice from vh, and assign a value to v
+\end{verbatim}
+Channels are created with the \texttt{make} function, like that
+\begin{verbatim}
+ch := make(chan int) 
+\end{verbatim}
+The data follows the direction of the arrow. 
+
+\textbf{Note} By default sends and receives blocks until the other sides is ready. This allow the two goroutine to synchronize without locks or shared variables. 
+
+It behave like a FIFO data structure (\textbf{queue}) and it can store up to 3 value to default. But if we want a \textbf{bigger buffer} we can specify it in the declaration 
+\begin{verbatim}
+ch := make(chan int, 100)
+\end{verbatim}
+A sender can \textbf{close} a channel using the function \texttt{close(c)}.
+
+Receivers can test whether a channel has been closed by assigning a second parameter to the receive expression 
+\begin{verbatim}
+v, ok := <-ch
+\end{verbatim}
+\texttt{ok} is returned false when there are no more values to receive or the channel is closed.
+
+\textbf{Note} Only the sender should close a channel, never the receiver. Sending on a close channel will cause a panic.
+
+
+
+\textbf{Note} Channels don't need to be closed, it's not a bad practise to leave them open, you need to close them only when you want the receiver to stop consuming value. 
+Such as the \texttt{range} loop
+\begin{verbatim}
+for i := range c // receives value repeatedly until c is closed
+\end{verbatim}
+\end{document}
+
+

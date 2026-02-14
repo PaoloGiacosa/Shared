@@ -1,0 +1,109 @@
+CI / CD Sta per Continous Integration and Continous Delivery, sono pratiche che automatizzano il rilascio del software e la sua applicazione in produzione 
+Con le action di Github e la conseguente pubblicazione dei git push/tag relese in pacchetti le versioni del software sono facilmente utilizzabili da un
+docker compose 
+
+
+
+
+
+Cosa sono i Pacchetti NuGet?
+Sono degli archivi .nupkg che contengono delle librerie .NET 
+
+
+
+
+Cosa sono i SECRETS in github?
+I secrets sono variabili sensibili memorizzate in modo cifrato nel repository
+
+Servono per conservare API keys (come quella di R2), token, password ecc
+
+Il vantaggio di poter trasformare un progetto in un pacchetto NuGet è quello che lo si può riutilizzare
+in tutti i progetti. Per non parlare del versioning, si possono gestire comodamente le modifiche
+creando una nuova versione del pacchetto NuGet.
+
+Con i pacchetti NuGet sono anche molto più veloci a buildare perchè non scarica il sorgente,
+ma soltanto il compilato.
+
+Cosa sono le GITHUB ACTION?
+Sono degli automatismi che vengono attivati ogni qualvolta che si fa una modifica.
+Per esempio: ogni volta che si fa un commit si compila il progetto e si fanno dei test o magari si ricrea il pacchetto Nuget....
+Queste sono dette ACTION
+
+Un Workflow di github invece è un file che descrive una serie di passaggi automatici che Github deve eseguire
+quando succede qualcosa, è un file .yaml (solitamente "ci-cd.yml").
+
+Sono delle sequenze di Github Action, si costruiscono sempre specificando qual'è il trigger con "on"
+Quindi github crea un ambiente temporaneo detto runner 
+
+Allego un semplice esempio di workflow:
+
+name: Build ASP.NET project
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build project
+        run: dotnet build MyProject.sln -c Release
+
+Attraverso le action si scaricano le dipendenze in questa VM detta runner.
+Il runner è gratis entro certi limiti, si hanno un numero contenuto di minuti di esecuzione gratis.
+Tipo 2000 minuti di esecuzione al mese per delle repo private e illimitato per delle repository pubbliche.
+
+Github Packages è un sistema di hosting dei pacchetti software contententi librerie.
+
+Insieme a una repository si possono conservare su Github anche le librerie impacchettate
+di una specifica versione, per pubblicare e installare i pacchetti bisogna avere un PAT (Personal Access Token) classic
+
+
+
+Per trasformare il proprio progetto ASP.NET core in un  github package bisogna seguire questi step:
+- Scrivere nel .csproj:
+<PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework>
+  <PackageId>MyAwesomePackage</PackageId>
+  <Version>1.0.0</Version>
+  <Authors>IlTuoNome</Authors>
+  <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+</PropertyGroup>
+
+- Per usare dei Github Package in ASP.NET core 8 è necessario creare un file nuget.configuration
+  di questo tipo:
+
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+	<packageSources>
+		<add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
+		<add key="Toooomm" value="https://nuget.pkg.github.com/Toooomm/index.json" protocolVersion="3" />
+	</packageSources>
+	<packageSourceMapping>
+		<packageSource key="nuget.org">
+			<package pattern="*" />
+		</packageSource>
+		<packageSource key="Toooomm">
+			<package pattern="*" />
+		</packageSource>
+	</packageSourceMapping>
+	<packageSourceCredentials>
+		<Toooomm>
+			<add key="Username" value="%TOOOOMM_NUGET_USERNAME%" />
+			<add key="ClearTextPassword" value="%TOOOOMM_NUGET_PASSWORD%" />
+		</Toooomm>
+	</packageSourceCredentials>
+</configuration>
+
+- Quindi pubblica il pacchetto così:
+dotnet nuget push "bin/Release/MyAwesomePackage.1.0.0.nupkg" --source "github" --api-key ghp_ilTuoTokenQui

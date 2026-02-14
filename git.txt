@@ -1,0 +1,120 @@
+=============================
+ GIT & GITHUB QUICK COMMANDS in CLI
+=============================
+
+# --- INIT & CONFIG ---
+git init                            # Create a new local repository
+git config --global user.name "Name"     # Set global username
+git config --global user.email "email"   # Set global email
+git config --list                     # Show git config
+git status                            # Show changes status
+git help <command>                    # Show help for a command
+
+# --- LOCAL REPO & COMMITS ---
+git add .                             # Stage all changes
+git add <file>                        # Stage specific file
+git commit -m "message"               # Commit staged changes
+git log --oneline                     # Show commit history (short)
+git diff                              # Show unstaged changes
+git reset <file>                      # Unstage file
+git reset --hard HEAD                 # Discard all local changes
+
+# --- REMOTE REPO (GITHUB) ---
+A remote is a name that point to another repo (99,9999% of the time the same repo as a different copy hosted on a remote server)
+
+When you git fetch you download changes from the remote and updates origin/main 
+
+N.B. remote is the standard name for a remote in github, it can be whatever name you chose.
+
+You can as well have multiple remotes linked lo different repos. 
+
+git remote add origin <url>           # Link local repo to remote
+git remote -v                         # View URL of the remotes
+git push -u origin main               # Push branch to remote for first time
+git push                              # Push commits to remote
+git pull                              # Update local repo from remote
+git clone <url>                       # Clone a remote repository
+git remote remove origin              # Remove a remote named origin
+git fetch origin                      # Fetch remote updates (does NOT modify local code)
+git pull origin main                  # Pull changes from remote
+
+# --- BRANCH MANAGEMENT ---
+git branch                            # List all branches
+git branch <name>                     # Create a new branch
+git checkout <name>                   # Switch to a branch
+git checkout -b <name>                # Create and switch to a new branch
+git merge <branch>                    # Merge branch into current
+git branch -d <name>                  # Delete local branch
+git push origin --delete <name>       # Delete remote branch
+git fetch --all                       # Update all branch references
+git rebase <branch>                   # Reapply commits on top of another base branch
+
+git filter-branch --index-filter 'git rm -rf --cached --ignore-unmatch path_to_file' HEAD # Delete a file from the history of a repository
+
+
+
+# --- TAGS ---
+git tag <name>                        # Create a tag
+git tag                               # List tags
+git push origin <tag>                 # Push a specific tag
+git push origin --tags                # Push all tags
+
+# --- GITHUB PERSONAL ACCESS TOKEN ---
+# Generate a token: GitHub → Settings → Developer Settings → Personal Access Tokens
+# Save it securely (not in plain text)
+# Use token in CLI:
+git remote set-url origin https://<username>:<token>@github.com/<user>/<repo>.git
+# Or via credential helper:
+git config --global credential.helper store
+# Then perform git push once to store credentials
+
+# --- GITHUB PACKAGES ---
+# Authenticate with token that has "write:packages" and "read:packages"
+echo "//npm.pkg.github.com/:_authToken=<TOKEN>" > ~/.npmrc       # For npm packages
+# Publish package (example for npm)
+npm publish --registry=https://npm.pkg.github.com/<OWNER>
+# Pull package
+npm install @<OWNER>/<PACKAGE> --registry=https://npm.pkg.github.com
+
+# --- GITHUB ACTIONS ---
+# Actions live in: .github/workflows/<file>.yml
+# Common CLI
+gh auth login                       # Authenticate GitHub CLI
+gh workflow list                    # List workflows
+gh workflow run <name>               # Manually trigger workflow
+gh run list                         # List workflow runs
+gh run view <run-id>                 # View workflow details
+
+# --- COMMON CLEANUP & MAINTENANCE ---
+git stash                            # Save changes temporarily
+git stash pop                        # Reapply stashed changes
+git clean -fd                        # Remove untracked files
+git gc                               # Clean up unnecessary files and optimize repo
+
+# --- USEFUL SHORTCUTS ---
+git shortlog -sn                     # List commits by author
+git show <commit>                    # Show details of a commit
+git blame <file>                     # Show who changed each line
+git reflog                           # Show reference log (all HEAD moves)
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+.gitignore commands !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+# Ignore all log files
+*.log
+
+# Ignore temporary files
+*.tmp
+
+# Ignore the node_modules folder
+node_modules/
+
+# Ignore environment files
+.env
+
+# Ignore build output
+dist/
+
+# But keep this specific log file, even if *.log is ignored
+!important.log

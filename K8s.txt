@@ -1,0 +1,134 @@
+Kubernetes è un'alternativa a docker che fornisce più possibilità per quanto riguarda l'orchestrazione e la scalabilità
+
+Funziona tramite un K8s Cluster costituito da vari nodi con dei pod dentro.
+
+I pod sono particolarmente importanti in quanto condividono storage e rete e ogni pod ha un suo indirizzo ip.
+Per fare load balancing possono essere creati e distutti dinamicamente.
+
+I service sono un'astrazione sopra i pod, il service è ciò che rende accessibile
+al traffico di rete del cluster i pod che senza non sarebbero accessibili in quanto entità effimere che ,come detto in precedenza,
+possono essere creati ed eliminati dinamicamente durante l'esecuzione.
+
+Funziona mediante un file kubernetes-manifest.yaml che è come un docker compose, matter of facts si può tradurre
+un docker-compose.yaml in un manifest attraverso un tool chiamato kompose.
+
+Ecco come: https://anqorithm.medium.com/convert-any-docker-compose-yaml-to-kubernetes-manifests-in-seconds-with-kompose-eeb97323d7f8
+
+Come installare kubectl:
+1 sudo apt-get update
+2 curl -fsSL https://prod-cdn.packages.k8s.io/repositories/isv:/kubernetes:/core:/stable:/v1.29/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+3 echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://prod-cdn.packages.k8s.io/repositories/isv:/kubernetes:/core:/stable:/v1.29/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+4 sudo apt-get update
+5 sudo apt-get install -y kubectl
+6 kubectl version --client
+
+
+In kubernetes si distinguono delle risorse dei Deployment e di Service
+
+Per applicare al cluster K8s un file basta usare 
+    kubectl apply -f file.yaml
+
+Un cluster è fornito da vari tool, si può usare "kind" che lancia il cluster K8s come un container docker, ma è diverso da come dovrebbe essere in produzione
+
+Poi c'è "kubeadm" che è il metodo ufficiale per fare il bootstrap di cluster K8s, ma è più comlicato 
+
+Per ambienti di sviluppo e non di produzione si può usare docker desktop che fornisce un cluster kubernetes 
+
+How to Ingress Controller 
+L'oggetto ingress controller si mette a metà tra il cluster e la rete pubblica
+
+Ci sono vari Ingress controller provider, NGINX Ingress controller è uno dei più diffusi
+
+Un esempio di un minimal-ingress.yaml
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: minimal-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx-example
+  rules:
+  - http:
+      paths:
+      - path: /testpath
+        pathType: Prefix
+        backend:
+          service:
+            name: test
+            port:
+              number: 80
+
+all'Interno di un ingresso controller si hanno delle regole che hanno 
+    - un host (opzionale) se no si applica a tutto il traffico HTTP sull'IP indicato 
+    - una lista di path ognuno con un backend specificato con il suo nome (il service)
+    - Configurazione di un backend, che è l'unione tra un host(path) e una porta
+    - si può specificare in defaultBackend
+
+Quello che voglio fare io con il mio ingress controller semplice che instrada in base al path si chiama
+fanout:
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: simple-fanout-example
+spec:
+  rules:
+  - host: foo.bar.com
+    http:
+      paths:
+      - path: /foo
+        pathType: Prefix
+        backend:
+          service:
+            name: service1
+            port:
+              number: 4200
+      - path: /bar
+        pathType: Prefix
+        backend:
+          service:
+            name: service2
+            port:
+              number: 8080 
+
+Questo non è un ingress controller ma solo una dichiarazione di regole l'esempio completo sarebbero
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: simple-fanout-example
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+spec:
+  rules:
+  - host: foo.bar.com
+    http:
+      paths:
+      - path: /foo
+        pathType: Prefix
+        backend:
+          service:
+            name: service1
+            port:
+              number: 4200
+      - path: /bar
+        pathType: Prefix
+        backend:
+          service:
+            name: service2
+            port:
+              number: 8080
+
+Per far funzionare kubernetes bisogna:
+    1- Installare il controller NGINX
+    kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+
+    2- Creare l'ingress
+    kubectl apply -f fanout.yaml
+
+    3- Verifica che l'ingress sia stato preso in carico 
+    kubectl get ingress
+
+L'ingress controller è spiegato bene qui: https://www.youtube.com/watch?v=Jd6ajuP7vXs
